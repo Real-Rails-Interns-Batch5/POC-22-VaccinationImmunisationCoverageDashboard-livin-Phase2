@@ -58,16 +58,16 @@ The design emphasizes subtle glassmorphism, clean typography, and a high-signal 
 ## Screenshots
 
 ### Regional coverage map
-![Regional coverage map](screenshots/risk-trend-chart.png)
+![Regional coverage map](screenshots/regional-coverage-map.png)
 
 ### Coverage KPI cards
-![Coverage KPI cards](screenshots/analytics-kpi-cards.png)
+![Coverage KPI cards](screenshots/coverage-kpi-cards.png)
 
 ### Coverage trend and cohort insights
-![Coverage trend and cohort insights](screenshots/velocity-rules-review-queue.png)
+![Coverage trend and cohort insights](screenshots/coverage-trend-cohort-insights.png)
 
 ### Missed-dose alert view
-![Missed-dose alert view](screenshots/fraud-events-table.png)
+![Missed-dose alert view](screenshots/missed-dose-alert-view.png)
 
 ## Running the project
 
