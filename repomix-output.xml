@@ -77,10 +77,174 @@ tsconfig.json
 <files>
 This section contains the contents of the repository's files.
 
+<file path="backend/app/main.py">
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from typing import List, Dict
+import json
+from pathlib import Path
+
+app = FastAPI(title="Vaccination Intelligence API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+DATA_FILE = Path(__file__).resolve().parent / "mock_data.json"
+
+class Vaccine(BaseModel):
+    name: str
+    value: int
+
+class Region(BaseModel):
+    id: str
+    name: str
+    district: str
+    coverage: float
+    lat: float
+    lng: float
+    missedDoses: float
+    herdThreshold: int
+    risk: str
+    completionRate: int
+    priority: str
+    cohortFocus: List[str]
+    vaccines: List[Vaccine]
+    coverageByYear: Dict[str, float]
+
+class DashboardData(BaseModel):
+    title: str
+    subtitle: str
+    summary: Dict[str, float]
+    insight: Dict[str, str]
+    regions: List[Region]
+    timeline: List[Dict[str, float | str]]
+    funnel: List[Dict[str, int | str]]
+    cohorts: List[Dict[str, float | str]]
+    districts: List[str]
+    vaccines: List[str]
+    cohortsFilter: List[str]
+    years: List[str]
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+@app.get("/api/vaccination-data", response_model=DashboardData)
+def vaccination_data():
+    with DATA_FILE.open("r", encoding="utf-8") as handle:
+        return json.load(handle)
+</file>
+
+<file path="public/file.svg">
+<svg fill="none" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M14.5 13.5V5.41a1 1 0 0 0-.3-.7L9.8.29A1 1 0 0 0 9.08 0H1.5v13.5A2.5 2.5 0 0 0 4 16h8a2.5 2.5 0 0 0 2.5-2.5m-1.5 0v-7H8v-5H3v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1M9.5 5V2.12L12.38 5zM5.13 5h-.62v1.25h2.12V5zm-.62 3h7.12v1.25H4.5zm.62 3h-.62v1.25h7.12V11z" clip-rule="evenodd" fill="#666" fill-rule="evenodd"/></svg>
+</file>
+
+<file path="public/globe.svg">
+<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><g clip-path="url(#a)"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.27 14.1a6.5 6.5 0 0 0 3.67-3.45q-1.24.21-2.7.34-.31 1.83-.97 3.1M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16m.48-1.52a7 7 0 0 1-.96 0H7.5a4 4 0 0 1-.84-1.32q-.38-.89-.63-2.08a40 40 0 0 0 3.92 0q-.25 1.2-.63 2.08a4 4 0 0 1-.84 1.31zm2.94-4.76q1.66-.15 2.95-.43a7 7 0 0 0 0-2.58q-1.3-.27-2.95-.43a18 18 0 0 1 0 3.44m-1.27-3.54a17 17 0 0 1 0 3.64 39 39 0 0 1-4.3 0 17 17 0 0 1 0-3.64 39 39 0 0 1 4.3 0m1.1-1.17q1.45.13 2.69.34a6.5 6.5 0 0 0-3.67-3.44q.65 1.26.98 3.1M8.48 1.5l.01.02q.41.37.84 1.31.38.89.63 2.08a40 40 0 0 0-3.92 0q.25-1.2.63-2.08a4 4 0 0 1 .85-1.32 7 7 0 0 1 .96 0m-2.75.4a6.5 6.5 0 0 0-3.67 3.44 29 29 0 0 1 2.7-.34q.31-1.83.97-3.1M4.58 6.28q-1.66.16-2.95.43a7 7 0 0 0 0 2.58q1.3.27 2.95.43a18 18 0 0 1 0-3.44m.17 4.71q-1.45-.12-2.69-.34a6.5 6.5 0 0 0 3.67 3.44q-.65-1.27-.98-3.1" fill="#666"/></g><defs><clipPath id="a"><path fill="#fff" d="M0 0h16v16H0z"/></clipPath></defs></svg>
+</file>
+
+<file path="public/next.svg">
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 394 80"><path fill="#000" d="M262 0h68.5v12.7h-27.2v66.6h-13.6V12.7H262V0ZM149 0v12.7H94v20.4h44.3v12.6H94v21h55v12.6H80.5V0h68.7zm34.3 0h-17.8l63.8 79.4h17.9l-32-39.7 32-39.6h-17.9l-23 28.6-23-28.6zm18.3 56.7-9-11-27.1 33.7h17.8l18.3-22.7z"/><path fill="#000" d="M81 79.3 17 0H0v79.3h13.6V17l50.2 62.3H81Zm252.6-.4c-1 0-1.8-.4-2.5-1s-1.1-1.6-1.1-2.6.3-1.8 1-2.5 1.6-1 2.6-1 1.8.3 2.5 1a3.4 3.4 0 0 1 .6 4.3 3.7 3.7 0 0 1-3 1.8zm23.2-33.5h6v23.3c0 2.1-.4 4-1.3 5.5a9.1 9.1 0 0 1-3.8 3.5c-1.6.8-3.5 1.3-5.7 1.3-2 0-3.7-.4-5.3-1s-2.8-1.8-3.7-3.2c-.9-1.3-1.4-3-1.4-5h6c.1.8.3 1.6.7 2.2s1 1.2 1.6 1.5c.7.4 1.5.5 2.4.5 1 0 1.8-.2 2.4-.6a4 4 0 0 0 1.6-1.8c.3-.8.5-1.8.5-3V45.5zm30.9 9.1a4.4 4.4 0 0 0-2-3.3 7.5 7.5 0 0 0-4.3-1.1c-1.3 0-2.4.2-3.3.5-.9.4-1.6 1-2 1.6a3.5 3.5 0 0 0-.3 4c.3.5.7.9 1.3 1.2l1.8 1 2 .5 3.2.8c1.3.3 2.5.7 3.7 1.2a13 13 0 0 1 3.2 1.8 8.1 8.1 0 0 1 3 6.5c0 2-.5 3.7-1.5 5.1a10 10 0 0 1-4.4 3.5c-1.8.8-4.1 1.2-6.8 1.2-2.6 0-4.9-.4-6.8-1.2-2-.8-3.4-2-4.5-3.5a10 10 0 0 1-1.7-5.6h6a5 5 0 0 0 3.5 4.6c1 .4 2.2.6 3.4.6 1.3 0 2.5-.2 3.5-.6 1-.4 1.8-1 2.4-1.7a4 4 0 0 0 .8-2.4c0-.9-.2-1.6-.7-2.2a11 11 0 0 0-2.1-1.4l-3.2-1-3.8-1c-2.8-.7-5-1.7-6.6-3.2a7.2 7.2 0 0 1-2.4-5.7 8 8 0 0 1 1.7-5 10 10 0 0 1 4.3-3.5c2-.8 4-1.2 6.4-1.2 2.3 0 4.4.4 6.2 1.2 1.8.8 3.2 2 4.3 3.4 1 1.4 1.5 3 1.5 5h-5.8z"/></svg>
+</file>
+
+<file path="public/vercel.svg">
+<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1155 1000"><path d="m577.3 0 577.4 1000H0z" fill="#fff"/></svg>
+</file>
+
+<file path="public/window.svg">
+<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill-rule="evenodd" clip-rule="evenodd" d="M1.5 2.5h13v10a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1zM0 1h16v11.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 0 12.5zm3.75 4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5M7 4.75a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0m1.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5" fill="#666"/></svg>
+</file>
+
+<file path="eslint.config.mjs">
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
+
+const eslintConfig = defineConfig([
+  ...nextVitals,
+  ...nextTs,
+  // Override default ignores of eslint-config-next.
+  globalIgnores([
+    // Default ignores of eslint-config-next:
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+  ]),
+]);
+
+export default eslintConfig;
+</file>
+
+<file path="next.config.ts">
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  /* config options here */
+};
+
+export default nextConfig;
+</file>
+
+<file path="postcss.config.mjs">
+const config = {
+  plugins: {
+    "@tailwindcss/postcss": {},
+  },
+};
+
+export default config;
+</file>
+
+<file path="tsconfig.json">
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": ["./*"]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    "**/*.mts"
+  ],
+  "exclude": ["node_modules"]
+}
+</file>
+
 <file path="app/components/leaflet-map.tsx">
 "use client";
 
-import { CircleMarker, MapContainer, Popup, TileLayer } from "react-leaflet";
+import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from "react-leaflet";
 import type { LatLngExpression } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { RegionData } from "@/app/lib/mock-dashboard-data";
@@ -92,14 +256,37 @@ function getColor(value: number) {
   return "#F43F5E";
 }
 
-export function LeafletMap({ regions, selectedYear }: { regions: RegionData[]; selectedYear: string }) {
+export function LeafletMap({ regions, selectedYear, onMarkerClick, onPopupButtonClick }: { regions: RegionData[]; selectedYear: string; onMarkerClick?: (region: RegionData) => void; onPopupButtonClick?: (region: RegionData) => void }) {
+  function ZoomControls() {
+    const map = useMap();
+    return (
+      <div className="fixed top-16 left-6 z-40 flex flex-col gap-1">
+        <button
+          onClick={() => map.zoomIn()}
+          className="w-10 h-10 rounded-md bg-slate-800/70 text-white flex items-center justify-center shadow"
+          aria-label="zoom in"
+        >
+          +
+        </button>
+        <button
+          onClick={() => map.zoomOut()}
+          className="w-10 h-10 rounded-md bg-slate-800/70 text-white flex items-center justify-center shadow"
+          aria-label="zoom out"
+        >
+          −
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className="h-[420px] w-full overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/70">
-      <MapContainer center={[24.8, 46.5]} zoom={5} scrollWheelZoom={false} className="h-full w-full">
+    <div className="h-screen w-full overflow-hidden relative">
+      <MapContainer center={[24.8, 46.5]} zoom={5} scrollWheelZoom={false} zoomControl={false} className="h-full w-full">
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution='&copy; <a href="https://carto.com/attributions">CartoDB</a> &amp; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
         />
+        <ZoomControls />
         {regions.map((region) => {
           const value = region.coverageByYear[selectedYear] ?? region.coverage;
           return (
@@ -107,304 +294,30 @@ export function LeafletMap({ regions, selectedYear }: { regions: RegionData[]; s
               key={region.id}
               center={[region.lat, region.lng] as LatLngExpression}
               radius={18 + Math.round(value / 10)}
-              pathOptions={{ color: getColor(value), fillColor: getColor(value), fillOpacity: 0.7, weight: 2 }}
+              pathOptions={{ color: getColor(value), fillColor: getColor(value), fillOpacity: 0.85, weight: 2 }}
+              eventHandlers={{
+                click: () => onMarkerClick && onMarkerClick(region),
+              }}
             >
               <Popup>
                 <div className="text-sm text-slate-900">
                   <p className="font-semibold">{region.name}</p>
                   <p>Coverage: {value.toFixed(1)}%</p>
                   <p>Missed doses: {region.missedDoses}%</p>
+                  <div className="mt-2">
+                    <button
+                      onClick={() => onPopupButtonClick && onPopupButtonClick(region)}
+                      className="rounded-md bg-slate-800/80 px-3 py-1 text-xs font-semibold text-amber-200"
+                    >
+                      Open panel
+                    </button>
+                  </div>
                 </div>
               </Popup>
             </CircleMarker>
           );
         })}
       </MapContainer>
-    </div>
-  );
-}
-</file>
-
-<file path="app/components/real-rails-dashboard.tsx">
-"use client";
-
-import { useEffect, useMemo, useState } from "react";
-import dynamic from "next/dynamic";
-import { Activity, AlertTriangle, Download, ShieldCheck, TrendingUp, Users } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import type { DashboardData, RegionData } from "@/app/lib/mock-dashboard-data";
-import { mockDashboardData } from "@/app/lib/mock-dashboard-data";
-
-const LeafletMap = dynamic(() => import("@/app/components/leaflet-map").then((mod) => mod.LeafletMap), { ssr: false });
-
-function formatPercent(value: number) {
-  return `${value.toFixed(1)}%`;
-}
-
-export function RealRailsDashboard() {
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [status, setStatus] = useState<"loading" | "live" | "fallback">("loading");
-  const [selectedVaccine, setSelectedVaccine] = useState("All");
-  const [selectedCohort, setSelectedCohort] = useState("All");
-  const [selectedDistrict, setSelectedDistrict] = useState("All");
-  const [selectedYear, setSelectedYear] = useState("2024");
-
-  useEffect(() => {
-    let active = true;
-
-    const loadData = async () => {
-      try {
-        const response = await fetch("http://127.0.0.1:8000/api/vaccination-data", { cache: "no-store" });
-        if (!response.ok) throw new Error("Backend unavailable");
-        const payload = (await response.json()) as DashboardData;
-        if (active) {
-          setData(payload);
-          setStatus("live");
-        }
-      } catch {
-        if (active) {
-          setData(mockDashboardData);
-          setStatus("fallback");
-        }
-      }
-    };
-
-    loadData();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const visibleRegions = useMemo(() => {
-    if (!data) return [] as RegionData[];
-    return data.regions.filter((region) => {
-      const districtMatch = selectedDistrict === "All" || region.district === selectedDistrict;
-      const vaccineMatch = selectedVaccine === "All" || region.vaccines.some((vaccine) => vaccine.name === selectedVaccine);
-      const cohortMatch = selectedCohort === "All" || region.cohortFocus.includes(selectedCohort);
-      return districtMatch && vaccineMatch && cohortMatch;
-    });
-  }, [data, selectedDistrict, selectedCohort, selectedVaccine]);
-
-  const visibleTimeline = useMemo(() => {
-    if (!data) return [];
-    return data.timeline.map((item) => ({ ...item, coverage: item.year === selectedYear ? item.coverage : item.coverage }));
-  }, [data, selectedYear]);
-
-  const visibleFunnel = useMemo(() => {
-    if (!data) return [];
-    return data.funnel.filter((item) => selectedVaccine === "All" || item.name === selectedVaccine);
-  }, [data, selectedVaccine]);
-
-  const visibleCohorts = useMemo(() => {
-    if (!data) return [];
-    return data.cohorts.filter((item) => selectedCohort === "All" || item.name === selectedCohort);
-  }, [data, selectedCohort]);
-
-  const summary = useMemo(() => {
-    if (!data) return null;
-    const totalCoverage = visibleRegions.reduce((acc, region) => acc + (region.coverageByYear[selectedYear] ?? region.coverage), 0) / Math.max(visibleRegions.length, 1);
-    return {
-      coverage: totalCoverage,
-      risk: visibleRegions.filter((region) => (region.coverageByYear[selectedYear] ?? region.coverage) < 90).length,
-      missedDoses: visibleRegions.reduce((acc, region) => acc + region.missedDoses, 0) / Math.max(visibleRegions.length, 1),
-    };
-  }, [data, selectedYear, visibleRegions]);
-
-  if (!data) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#021827] text-slate-100">
-        <div className="rounded-2xl border border-slate-800 bg-[#0B1117] px-6 py-5 text-sm text-slate-300">Loading vaccination intelligence…</div>
-      </div>
-    );
-  }
-
-  const handleDownload = () => {
-    const payload = JSON.stringify(data, null, 2);
-    const blob = new Blob([payload], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "vaccination-sample-data.json";
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
-  return (
-    <div className="min-h-screen bg-[#021827] text-slate-100">
-      <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 lg:flex-row lg:px-6 lg:py-6">
-        <main className="flex-1 rounded-3xl border border-slate-800 bg-[#0B1117]/95 p-4 shadow-[0_0_45px_rgba(245,158,11,0.12)] lg:p-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-sm uppercase tracking-[0.35em] text-amber-400">Real Rails Intelligence</p>
-              <h1 className="text-2xl font-semibold text-white">{data.title}</h1>
-              <p className="text-sm text-slate-400">{data.subtitle}</p>
-            </div>
-            <div className="rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-sm text-amber-300">
-              {status === "live" ? "Live API • enriched" : "Mock fallback • demo ready"}
-            </div>
-          </div>
-
-          <div className="mb-4 grid gap-3 md:grid-cols-3">
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
-              <div className="flex items-center gap-2 text-sm text-slate-400">
-                <ShieldCheck className="h-4 w-4 text-amber-400" /> coverage pulse
-              </div>
-              <p className="mt-2 text-2xl font-semibold text-white">{formatPercent(summary?.coverage ?? data.summary.overallCoverage)}</p>
-            </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
-              <div className="flex items-center gap-2 text-sm text-slate-400">
-                <AlertTriangle className="h-4 w-4 text-amber-400" /> high-risk clusters
-              </div>
-              <p className="mt-2 text-2xl font-semibold text-white">{summary?.risk ?? data.summary.highRiskRegions}</p>
-            </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
-              <div className="flex items-center gap-2 text-sm text-slate-400">
-                <TrendingUp className="h-4 w-4 text-amber-400" /> missed-dose pressure
-              </div>
-              <p className="mt-2 text-2xl font-semibold text-white">{summary?.missedDoses.toFixed(1) ?? data.summary.avgMissedDoses.toFixed(1)}%</p>
-            </div>
-          </div>
-
-          <div className="mb-4 flex flex-wrap gap-2">
-            <select className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-sm text-slate-200" value={selectedDistrict} onChange={(event) => setSelectedDistrict(event.target.value)}>
-              <option value="All">All districts</option>
-              {data.districts.map((district) => (
-                <option key={district} value={district}>{district}</option>
-              ))}
-            </select>
-            <select className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-sm text-slate-200" value={selectedVaccine} onChange={(event) => setSelectedVaccine(event.target.value)}>
-              <option value="All">All vaccines</option>
-              {data.vaccines.map((vaccine) => (
-                <option key={vaccine} value={vaccine}>{vaccine}</option>
-              ))}
-            </select>
-            <select className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-sm text-slate-200" value={selectedCohort} onChange={(event) => setSelectedCohort(event.target.value)}>
-              <option value="All">All cohorts</option>
-              {data.cohortsFilter.map((cohort) => (
-                <option key={cohort} value={cohort}>{cohort}</option>
-              ))}
-            </select>
-            <select className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-sm text-slate-200" value={selectedYear} onChange={(event) => setSelectedYear(event.target.value)}>
-              {data.years.map((year) => (
-                <option key={year} value={year}>{year}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="mb-4">
-            <LeafletMap regions={visibleRegions} selectedYear={selectedYear} />
-          </div>
-
-          <div className="grid gap-4 xl:grid-cols-2">
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
-              <div className="mb-2 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-white">Coverage trend vs herd threshold</h2>
-                <span className="text-xs text-slate-400">{selectedYear} snapshot</span>
-              </div>
-              <div className="h-56">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={visibleTimeline}>
-                    <CartesianGrid stroke="#1F2937" vertical={false} />
-                    <XAxis dataKey="year" stroke="#94A3B8" />
-                    <YAxis stroke="#94A3B8" domain={[80, 100]} />
-                    <Tooltip />
-                    <Line type="monotone" dataKey="coverage" stroke="#FBBF24" strokeWidth={3} />
-                    <Line type="monotone" dataKey="threshold" stroke="#F59E0B" strokeDasharray="5 5" />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
-              <div className="mb-2 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-white">Vaccine completion funnel</h2>
-                <span className="text-xs text-slate-400">completion by dose</span>
-              </div>
-              <div className="h-56">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={visibleFunnel} dataKey="value" nameKey="name" innerRadius={50} outerRadius={90} paddingAngle={3}>
-                      {visibleFunnel.map((entry) => (
-                        <Cell key={entry.name} fill={entry.fill} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-4 grid gap-4 xl:grid-cols-[1.2fr_0.8fr]">
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
-              <div className="mb-2 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-white">Catch-up cohort performance</h2>
-                <span className="text-xs text-slate-400">coverage vs target</span>
-              </div>
-              <div className="h-56">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={visibleCohorts}>
-                    <CartesianGrid stroke="#1F2937" vertical={false} />
-                    <XAxis dataKey="name" stroke="#94A3B8" />
-                    <YAxis stroke="#94A3B8" domain={[0, 100]} />
-                    <Tooltip />
-                    <Bar dataKey="coverage" fill="#FBBF24" radius={[8, 8, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-white">Missed-dose alert panel</h2>
-                <Users className="h-4 w-4 text-amber-400" />
-              </div>
-              <div className="space-y-3">
-                {visibleRegions.slice(0, 3).map((region) => (
-                  <div key={region.id} className="rounded-xl border border-slate-800 bg-[#021827] p-3">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="font-medium text-white">{region.name}</span>
-                      <span className="text-amber-300">{(region.coverageByYear[selectedYear] ?? region.coverage).toFixed(1)}%</span>
-                    </div>
-                    <p className="mt-1 text-xs text-slate-400">{region.priority} • {region.risk}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </main>
-
-        <aside className="w-full rounded-3xl border border-slate-800 bg-[#0B1117]/95 p-4 shadow-[0_0_35px_rgba(245,158,11,0.10)] lg:w-[30%] lg:p-5">
-          <div className="space-y-4">
-            <div>
-              <p className="text-sm uppercase tracking-[0.3em] text-amber-300">Intelligence Sidebar</p>
-              <h2 className="mt-1 text-xl font-semibold text-white">Why this matters</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-400">{data.insight.whyItMatters}</p>
-            </div>
-
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                <Activity className="h-4 w-4 text-amber-400" /> Key signal
-              </div>
-              <p className="mt-2 text-sm text-slate-400">Coverage is rising but still below herd threshold across high-mobility corridors.</p>
-            </div>
-
-            <div>
-              <h3 className="text-sm font-semibold text-white">Who controls the rail</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-400">{data.insight.governance}</p>
-            </div>
-
-            <div>
-              <h3 className="text-sm font-semibold text-white">Functional filters</h3>
-              <p className="mt-2 text-sm text-slate-400">Use district, vaccine, and cohort filters to pinpoint the gap before it widens.</p>
-            </div>
-
-            <button onClick={handleDownload} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-200 transition hover:bg-amber-500/20">
-              <Download className="h-4 w-4" /> Download sample data
-            </button>
-          </div>
-        </aside>
-      </div>
     </div>
   );
 }
@@ -570,70 +483,12 @@ export const mockDashboardData: DashboardData = {
 };
 </file>
 
-<file path="backend/app/main.py">
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from typing import List, Dict
-import json
-from pathlib import Path
+<file path="app/page.tsx">
+import { RealRailsDashboard } from "@/app/components/real-rails-dashboard";
 
-app = FastAPI(title="Vaccination Intelligence API")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-DATA_FILE = Path(__file__).resolve().parent / "mock_data.json"
-
-class Vaccine(BaseModel):
-    name: str
-    value: int
-
-class Region(BaseModel):
-    id: str
-    name: str
-    district: str
-    coverage: float
-    lat: float
-    lng: float
-    missedDoses: float
-    herdThreshold: int
-    risk: str
-    completionRate: int
-    priority: str
-    cohortFocus: List[str]
-    vaccines: List[Vaccine]
-    coverageByYear: Dict[str, float]
-
-class DashboardData(BaseModel):
-    title: str
-    subtitle: str
-    summary: Dict[str, float]
-    insight: Dict[str, str]
-    regions: List[Region]
-    timeline: List[Dict[str, float | str]]
-    funnel: List[Dict[str, int | str]]
-    cohorts: List[Dict[str, float | str]]
-    districts: List[str]
-    vaccines: List[str]
-    cohortsFilter: List[str]
-    years: List[str]
-
-
-@app.get("/health")
-def health():
-    return {"status": "ok"}
-
-
-@app.get("/api/vaccination-data", response_model=DashboardData)
-def vaccination_data():
-    with DATA_FILE.open("r", encoding="utf-8") as handle:
-        return json.load(handle)
+export default function Home() {
+  return <RealRailsDashboard />;
+}
 </file>
 
 <file path="backend/app/mock_data.json">
@@ -754,179 +609,6 @@ def vaccination_data():
 }
 </file>
 
-<file path="public/file.svg">
-<svg fill="none" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M14.5 13.5V5.41a1 1 0 0 0-.3-.7L9.8.29A1 1 0 0 0 9.08 0H1.5v13.5A2.5 2.5 0 0 0 4 16h8a2.5 2.5 0 0 0 2.5-2.5m-1.5 0v-7H8v-5H3v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1M9.5 5V2.12L12.38 5zM5.13 5h-.62v1.25h2.12V5zm-.62 3h7.12v1.25H4.5zm.62 3h-.62v1.25h7.12V11z" clip-rule="evenodd" fill="#666" fill-rule="evenodd"/></svg>
-</file>
-
-<file path="public/globe.svg">
-<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><g clip-path="url(#a)"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.27 14.1a6.5 6.5 0 0 0 3.67-3.45q-1.24.21-2.7.34-.31 1.83-.97 3.1M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16m.48-1.52a7 7 0 0 1-.96 0H7.5a4 4 0 0 1-.84-1.32q-.38-.89-.63-2.08a40 40 0 0 0 3.92 0q-.25 1.2-.63 2.08a4 4 0 0 1-.84 1.31zm2.94-4.76q1.66-.15 2.95-.43a7 7 0 0 0 0-2.58q-1.3-.27-2.95-.43a18 18 0 0 1 0 3.44m-1.27-3.54a17 17 0 0 1 0 3.64 39 39 0 0 1-4.3 0 17 17 0 0 1 0-3.64 39 39 0 0 1 4.3 0m1.1-1.17q1.45.13 2.69.34a6.5 6.5 0 0 0-3.67-3.44q.65 1.26.98 3.1M8.48 1.5l.01.02q.41.37.84 1.31.38.89.63 2.08a40 40 0 0 0-3.92 0q.25-1.2.63-2.08a4 4 0 0 1 .85-1.32 7 7 0 0 1 .96 0m-2.75.4a6.5 6.5 0 0 0-3.67 3.44 29 29 0 0 1 2.7-.34q.31-1.83.97-3.1M4.58 6.28q-1.66.16-2.95.43a7 7 0 0 0 0 2.58q1.3.27 2.95.43a18 18 0 0 1 0-3.44m.17 4.71q-1.45-.12-2.69-.34a6.5 6.5 0 0 0 3.67 3.44q-.65-1.27-.98-3.1" fill="#666"/></g><defs><clipPath id="a"><path fill="#fff" d="M0 0h16v16H0z"/></clipPath></defs></svg>
-</file>
-
-<file path="public/next.svg">
-<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 394 80"><path fill="#000" d="M262 0h68.5v12.7h-27.2v66.6h-13.6V12.7H262V0ZM149 0v12.7H94v20.4h44.3v12.6H94v21h55v12.6H80.5V0h68.7zm34.3 0h-17.8l63.8 79.4h17.9l-32-39.7 32-39.6h-17.9l-23 28.6-23-28.6zm18.3 56.7-9-11-27.1 33.7h17.8l18.3-22.7z"/><path fill="#000" d="M81 79.3 17 0H0v79.3h13.6V17l50.2 62.3H81Zm252.6-.4c-1 0-1.8-.4-2.5-1s-1.1-1.6-1.1-2.6.3-1.8 1-2.5 1.6-1 2.6-1 1.8.3 2.5 1a3.4 3.4 0 0 1 .6 4.3 3.7 3.7 0 0 1-3 1.8zm23.2-33.5h6v23.3c0 2.1-.4 4-1.3 5.5a9.1 9.1 0 0 1-3.8 3.5c-1.6.8-3.5 1.3-5.7 1.3-2 0-3.7-.4-5.3-1s-2.8-1.8-3.7-3.2c-.9-1.3-1.4-3-1.4-5h6c.1.8.3 1.6.7 2.2s1 1.2 1.6 1.5c.7.4 1.5.5 2.4.5 1 0 1.8-.2 2.4-.6a4 4 0 0 0 1.6-1.8c.3-.8.5-1.8.5-3V45.5zm30.9 9.1a4.4 4.4 0 0 0-2-3.3 7.5 7.5 0 0 0-4.3-1.1c-1.3 0-2.4.2-3.3.5-.9.4-1.6 1-2 1.6a3.5 3.5 0 0 0-.3 4c.3.5.7.9 1.3 1.2l1.8 1 2 .5 3.2.8c1.3.3 2.5.7 3.7 1.2a13 13 0 0 1 3.2 1.8 8.1 8.1 0 0 1 3 6.5c0 2-.5 3.7-1.5 5.1a10 10 0 0 1-4.4 3.5c-1.8.8-4.1 1.2-6.8 1.2-2.6 0-4.9-.4-6.8-1.2-2-.8-3.4-2-4.5-3.5a10 10 0 0 1-1.7-5.6h6a5 5 0 0 0 3.5 4.6c1 .4 2.2.6 3.4.6 1.3 0 2.5-.2 3.5-.6 1-.4 1.8-1 2.4-1.7a4 4 0 0 0 .8-2.4c0-.9-.2-1.6-.7-2.2a11 11 0 0 0-2.1-1.4l-3.2-1-3.8-1c-2.8-.7-5-1.7-6.6-3.2a7.2 7.2 0 0 1-2.4-5.7 8 8 0 0 1 1.7-5 10 10 0 0 1 4.3-3.5c2-.8 4-1.2 6.4-1.2 2.3 0 4.4.4 6.2 1.2 1.8.8 3.2 2 4.3 3.4 1 1.4 1.5 3 1.5 5h-5.8z"/></svg>
-</file>
-
-<file path="public/vercel.svg">
-<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1155 1000"><path d="m577.3 0 577.4 1000H0z" fill="#fff"/></svg>
-</file>
-
-<file path="public/window.svg">
-<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill-rule="evenodd" clip-rule="evenodd" d="M1.5 2.5h13v10a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1zM0 1h16v11.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 0 12.5zm3.75 4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5M7 4.75a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0m1.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5" fill="#666"/></svg>
-</file>
-
-<file path="eslint.config.mjs">
-import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
-
-const eslintConfig = defineConfig([
-  ...nextVitals,
-  ...nextTs,
-  // Override default ignores of eslint-config-next.
-  globalIgnores([
-    // Default ignores of eslint-config-next:
-    ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
-  ]),
-]);
-
-export default eslintConfig;
-</file>
-
-<file path="next.config.ts">
-import type { NextConfig } from "next";
-
-const nextConfig: NextConfig = {
-  /* config options here */
-};
-
-export default nextConfig;
-</file>
-
-<file path="postcss.config.mjs">
-const config = {
-  plugins: {
-    "@tailwindcss/postcss": {},
-  },
-};
-
-export default config;
-</file>
-
-<file path="tsconfig.json">
-{
-  "compilerOptions": {
-    "target": "ES2017",
-    "lib": ["dom", "dom.iterable", "esnext"],
-    "allowJs": true,
-    "skipLibCheck": true,
-    "strict": true,
-    "noEmit": true,
-    "esModuleInterop": true,
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "resolveJsonModule": true,
-    "isolatedModules": true,
-    "jsx": "react-jsx",
-    "incremental": true,
-    "plugins": [
-      {
-        "name": "next"
-      }
-    ],
-    "paths": {
-      "@/*": ["./*"]
-    }
-  },
-  "include": [
-    "next-env.d.ts",
-    "**/*.ts",
-    "**/*.tsx",
-    ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts",
-    "**/*.mts"
-  ],
-  "exclude": ["node_modules"]
-}
-</file>
-
-<file path="app/globals.css">
-@import "tailwindcss";
-
-:root {
-  --background: #021827;
-  --foreground: #f8fafc;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html {
-  background: #021827;
-}
-
-body {
-  margin: 0;
-  background: #021827;
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
-</file>
-
-<file path="app/layout.tsx">
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-export const metadata: Metadata = {
-  title: "Vaccination & Immunisation Coverage Dashboard",
-  description: "Real Rails intelligence dashboard for vaccination coverage monitoring",
-};
-
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full h-full flex flex-col">{children}</body>
-    </html>
-  );
-}
-</file>
-
-<file path="app/page.tsx">
-import { RealRailsDashboard } from "@/app/components/real-rails-dashboard";
-
-export default function Home() {
-  return <RealRailsDashboard />;
-}
-</file>
-
 <file path=".gitignore">
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
@@ -1019,6 +701,473 @@ next-env.d.ts
     "tailwindcss": "^4",
     "typescript": "^5"
   }
+}
+</file>
+
+<file path="app/components/real-rails-dashboard.tsx">
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import { Activity, AlertTriangle, Download, ShieldCheck, TrendingUp, Users, Info, X } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import type { DashboardData, RegionData } from "@/app/lib/mock-dashboard-data";
+import { mockDashboardData } from "@/app/lib/mock-dashboard-data";
+
+const LeafletMap = dynamic(() => import("@/app/components/leaflet-map").then((mod) => mod.LeafletMap), { ssr: false });
+
+function formatPercent(value: number) {
+  return `${value.toFixed(1)}%`;
+}
+
+export function RealRailsDashboard() {
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [status, setStatus] = useState<"loading" | "live" | "fallback">("loading");
+  const [selectedVaccine, setSelectedVaccine] = useState("All");
+  const [selectedCohort, setSelectedCohort] = useState("All");
+  const [selectedDistrict, setSelectedDistrict] = useState("All");
+  const [selectedYear, setSelectedYear] = useState("2024");
+
+  useEffect(() => {
+    let active = true;
+
+    const loadData = async () => {
+      try {
+        const response = await fetch("http://127.0.0.1:8000/api/vaccination-data", { cache: "no-store" });
+        if (!response.ok) throw new Error("Backend unavailable");
+        const payload = (await response.json()) as DashboardData;
+        if (active) {
+          setData(payload);
+          setStatus("live");
+        }
+      } catch {
+        if (active) {
+          setData(mockDashboardData);
+          setStatus("fallback");
+        }
+      }
+    };
+
+    loadData();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const visibleRegions = useMemo(() => {
+    if (!data) return [] as RegionData[];
+    return data.regions.filter((region) => {
+      const districtMatch = selectedDistrict === "All" || region.district === selectedDistrict;
+      const vaccineMatch = selectedVaccine === "All" || region.vaccines.some((vaccine) => vaccine.name === selectedVaccine);
+      const cohortMatch = selectedCohort === "All" || region.cohortFocus.includes(selectedCohort);
+      return districtMatch && vaccineMatch && cohortMatch;
+    });
+  }, [data, selectedDistrict, selectedCohort, selectedVaccine]);
+
+  const visibleTimeline = useMemo(() => {
+    if (!data) return [];
+    return data.timeline.map((item) => ({ ...item, coverage: item.year === selectedYear ? item.coverage : item.coverage }));
+  }, [data, selectedYear]);
+
+  const visibleFunnel = useMemo(() => {
+    if (!data) return [];
+    return data.funnel.filter((item) => selectedVaccine === "All" || item.name === selectedVaccine);
+  }, [data, selectedVaccine]);
+
+  const visibleCohorts = useMemo(() => {
+    if (!data) return [];
+    return data.cohorts.filter((item) => selectedCohort === "All" || item.name === selectedCohort);
+  }, [data, selectedCohort]);
+
+  const summary = useMemo(() => {
+    if (!data) return null;
+    const totalCoverage = visibleRegions.reduce((acc, region) => acc + (region.coverageByYear[selectedYear] ?? region.coverage), 0) / Math.max(visibleRegions.length, 1);
+    return {
+      coverage: totalCoverage,
+      risk: visibleRegions.filter((region) => (region.coverageByYear[selectedYear] ?? region.coverage) < 90).length,
+      missedDoses: visibleRegions.reduce((acc, region) => acc + region.missedDoses, 0) / Math.max(visibleRegions.length, 1),
+    };
+  }, [data, selectedYear, visibleRegions]);
+
+  const [isOpen, setIsOpen] = useState(false);
+  const [selectedRegion, setSelectedRegion] = useState<RegionData | null>(null);
+  const [showInfoModal, setShowInfoModal] = useState(false);
+
+  if (!data) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#021827] text-slate-100">
+        <div className="rounded-2xl border border-slate-800 bg-[#0B1117] px-6 py-5 text-sm text-slate-300">Loading vaccination intelligence…</div>
+      </div>
+    );
+  }
+
+  const handleDownload = () => {
+    const payload = JSON.stringify(data, null, 2);
+    const blob = new Blob([payload], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "vaccination-sample-data.json";
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="min-h-screen overflow-y-auto bg-[#0C0A04] text-slate-100">
+      {/* Fullscreen map stage (hero) */}
+      <section className="h-screen w-full relative z-0">
+        <LeafletMap
+          regions={visibleRegions}
+          selectedYear={selectedYear}
+          onMarkerClick={(region: RegionData) => {
+            if (selectedRegion?.id === region.id && isOpen) {
+              setIsOpen(false);
+              setSelectedRegion(null);
+            } else {
+              setSelectedRegion(region);
+              setIsOpen(true);
+            }
+          }}
+          onPopupButtonClick={(region: RegionData) => {
+            if (selectedRegion?.id === region.id && isOpen) {
+              setIsOpen(false);
+              setSelectedRegion(null);
+            } else {
+              setSelectedRegion(region);
+              setIsOpen(true);
+            }
+          }}
+        />
+      </section>
+
+      {/* Fixed top signature header */}
+      <header className="fixed top-0 left-0 right-0 z-30 bg-slate-950/60 backdrop-blur-md flex justify-between items-center px-6 py-4">
+        <div>
+          <p className="text-xs uppercase tracking-[0.35em] text-slate-400">INFOCREON INTERNSHIP</p>
+          <h1 className="text-sm font-semibold text-white">Vaccination & Immunisation Coverage Dashboard</h1>
+        </div>
+          <div className="flex items-center gap-3">
+            <div className="rounded-full border border-amber-500/30 bg-amber-500/8 px-3 py-1 text-sm text-amber-300">{status === "live" ? "Live API" : "Mock"}</div>
+            <div className="text-xs text-slate-400 px-2">Telemetry</div>
+            <button aria-label="toggle panel" onClick={() => setIsOpen((s) => !s)} className="p-2 rounded-md hover:bg-slate-800/40">
+              <X className="h-5 w-5 text-slate-200" />
+            </button>
+            <button aria-label="info" className="p-2 rounded-md hover:bg-slate-800/40" onClick={() => setShowInfoModal(true)}>
+              <Info className="h-5 w-5 text-slate-200" />
+            </button>
+          </div>
+      </header>
+
+      {/* Single Intelligence slide-over panel */}
+      <aside className={`fixed top-0 right-0 h-screen w-full md:w-[420px] z-50 bg-slate-950/95 backdrop-blur-xl border-l border-slate-800 shadow-2xl transition-transform duration-300 ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+        <div className="p-4 flex items-center justify-between border-b border-slate-800">
+          <div>
+            <p className="text-sm uppercase tracking-[0.3em] text-amber-300">Intelligence Sidebar</p>
+            <h3 className="mt-1 text-lg font-semibold text-white">Why this matters</h3>
+          </div>
+          <button onClick={() => setIsOpen(false)} className="p-2 rounded hover:bg-slate-800/40"><X className="h-5 w-5 text-slate-200" /></button>
+        </div>
+
+        <div className="p-6 overflow-y-auto flex-1 custom-scrollbar">
+          <p className="text-sm leading-6 text-slate-400">{data.insight.whyItMatters}</p>
+
+          <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+            <div className="flex items-start gap-3">
+              <div className="mt-1">
+                <Activity className="h-5 w-5 text-amber-400" />
+              </div>
+              <div>
+                <div className="text-sm font-semibold text-white">Key signal</div>
+                <div className="text-sm text-slate-400 mt-1">{data.insight.keySignal ?? 'Coverage is rising but still below herd threshold across high-mobility corridors.'}</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-5">
+            <h3 className="text-sm font-semibold text-white">Who controls the rail</h3>
+            <p className="mt-2 text-sm text-slate-400">{data.insight.governance}</p>
+          </div>
+
+          <div className="mt-5">
+            <h3 className="text-sm font-semibold text-white">Functional filters</h3>
+            <div className="mt-3 flex flex-col gap-3">
+              <select className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-sm text-slate-200" value={selectedDistrict} onChange={(event) => setSelectedDistrict(event.target.value)}>
+                <option value="All">All districts</option>
+                {data.districts.map((district) => (
+                  <option key={district} value={district}>{district}</option>
+                ))}
+              </select>
+              <select className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-sm text-slate-200" value={selectedVaccine} onChange={(event) => setSelectedVaccine(event.target.value)}>
+                <option value="All">All vaccines</option>
+                {data.vaccines.map((vaccine) => (
+                  <option key={vaccine} value={vaccine}>{vaccine}</option>
+                ))}
+              </select>
+              <select className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-sm text-slate-200" value={selectedCohort} onChange={(event) => setSelectedCohort(event.target.value)}>
+                <option value="All">All cohorts</option>
+                {data.cohortsFilter.map((cohort) => (
+                  <option key={cohort} value={cohort}>{cohort}</option>
+                ))}
+              </select>
+              <select className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-sm text-slate-200" value={selectedYear} onChange={(event) => setSelectedYear(event.target.value)}>
+                {data.years.map((year) => (
+                  <option key={year} value={year}>{year}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="mt-6">
+            <button onClick={handleDownload} className="w-full rounded-full border border-slate-700 bg-transparent px-4 py-3 text-sm font-semibold text-amber-200 hover:bg-amber-500/8 flex items-center justify-center gap-2"> 
+              <Download className="h-4 w-4" /> Download sample data
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* Analytics grid layer below the map */}
+      <main className="max-w-7xl mx-auto px-4 py-8 space-y-6">
+        <div className="grid gap-3 md:grid-cols-3">
+          <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
+            <div className="flex items-center gap-2 text-sm text-slate-400">
+              <ShieldCheck className="h-4 w-4 text-amber-400" /> coverage pulse
+            </div>
+            <p className="mt-2 text-2xl font-semibold text-white">{formatPercent(summary?.coverage ?? data.summary.overallCoverage)}</p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
+            <div className="flex items-center gap-2 text-sm text-slate-400">
+              <AlertTriangle className="h-4 w-4 text-amber-400" /> high-risk clusters
+            </div>
+            <p className="mt-2 text-2xl font-semibold text-white">{summary?.risk ?? data.summary.highRiskRegions}</p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
+            <div className="flex items-center gap-2 text-sm text-slate-400">
+              <TrendingUp className="h-4 w-4 text-amber-400" /> missed-dose pressure
+            </div>
+            <p className="mt-2 text-2xl font-semibold text-white">{summary?.missedDoses.toFixed(1) ?? data.summary.avgMissedDoses.toFixed(1)}%</p>
+          </div>
+        </div>
+
+        {/* Filters moved to Intelligence Sidebar */}
+
+        <div className="grid gap-4 xl:grid-cols-2">
+          <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-white">Coverage trend vs herd threshold</h2>
+              <span className="text-xs text-slate-400">{selectedYear} snapshot</span>
+            </div>
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={visibleTimeline}>
+                  <CartesianGrid stroke="#1F2937" vertical={false} />
+                  <XAxis dataKey="year" stroke="#94A3B8" />
+                  <YAxis stroke="#94A3B8" domain={[80, 100]} />
+                  <Tooltip />
+                  <Line type="monotone" dataKey="coverage" stroke="#FBBF24" strokeWidth={3} />
+                  <Line type="monotone" dataKey="threshold" stroke="#F59E0B" strokeDasharray="5 5" />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-white">Vaccine completion funnel</h2>
+              <span className="text-xs text-slate-400">completion by dose</span>
+            </div>
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie data={visibleFunnel} dataKey="value" nameKey="name" innerRadius={50} outerRadius={90} paddingAngle={3}>
+                    {visibleFunnel.map((entry) => (
+                      <Cell key={entry.name} fill={entry.fill} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-4 xl:grid-cols-[1.2fr_0.8fr]">
+          <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-white">Catch-up cohort performance</h2>
+              <span className="text-xs text-slate-400">coverage vs target</span>
+            </div>
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={visibleCohorts}>
+                  <CartesianGrid stroke="#1F2937" vertical={false} />
+                  <XAxis dataKey="name" stroke="#94A3B8" />
+                  <YAxis stroke="#94A3B8" domain={[0, 100]} />
+                  <Tooltip />
+                  <Bar dataKey="coverage" fill="#FBBF24" radius={[8, 8, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-white">Missed-dose alert panel</h2>
+              <Users className="h-4 w-4 text-amber-400" />
+            </div>
+            <div className="space-y-3">
+              {visibleRegions.slice(0, 3).map((region) => (
+                <div key={region.id} className="rounded-xl border border-slate-800 bg-[#021827] p-3">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-medium text-white">{region.name}</span>
+                    <span className="text-amber-300">{(region.coverageByYear[selectedYear] ?? region.coverage).toFixed(1)}%</span>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-400">{region.priority} • {region.risk}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Intelligence sidebar removed from page flow — slide-over is the single panel */}
+      </main>
+      {/* Developer metadata modal */}
+      {showInfoModal && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center px-4">
+          <div className="absolute inset-0 bg-black/60" onClick={() => setShowInfoModal(false)} />
+          <div className="relative z-50 w-full max-w-lg overflow-hidden rounded-3xl border border-slate-800 bg-[#07121B] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950/80 px-6 py-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-900/90 text-amber-300">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
+                    <path d="M12 12c2.21 0 4-1.79 4-4S14.21 4 12 4 8 5.79 8 8s1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-xl font-semibold text-white">Developer Signature</h3>
+                  <p className="text-sm text-slate-400">Verified project author details</p>
+                </div>
+              </div>
+              <button className="rounded-full p-2 text-slate-300 transition hover:bg-slate-800/60" onClick={() => setShowInfoModal(false)}>
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4 px-6 py-6 text-sm text-slate-300">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <span className="text-xs uppercase tracking-[0.3em] text-slate-500">Architect</span>
+                <span className="font-medium text-white">LIVIN LINSON</span>
+              </div>
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <span className="text-xs uppercase tracking-[0.3em] text-slate-500">Batch</span>
+                <span className="font-medium text-white">Batch 5 Interns</span>
+              </div>
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <span className="text-xs uppercase tracking-[0.3em] text-slate-500">PoC ID</span>
+                <span className="font-medium text-white">22</span>
+              </div>
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <span className="text-xs uppercase tracking-[0.3em] text-slate-500">GitHub</span>
+                <span className="font-medium text-white">livin00</span>
+              </div>
+              <div className="flex items-start justify-between pt-3">
+                <span className="text-xs uppercase tracking-[0.3em] text-slate-500">Stack</span>
+                <span className="max-w-[60%] text-right font-medium text-white">Next.js, FastAPI, Tailwind CSS</span>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-800 bg-slate-950/80 px-6 py-4 text-center text-xs text-slate-500">
+              © 2026 Infocreon Internship
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+</file>
+
+<file path="app/globals.css">
+@import "tailwindcss";
+
+:root {
+  --background: #021827;
+  --foreground: #f8fafc;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: #021827;
+}
+
+body {
+  margin: 0;
+  background: #021827;
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Custom scrollbar for slide-over panel */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.08) transparent;
+}
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.06);
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+</file>
+
+<file path="app/layout.tsx">
+import type { Metadata } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
+import "./globals.css";
+
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+export const metadata: Metadata = {
+  title: "Vaccination & Immunisation Coverage Dashboard",
+  description: "Real Rails intelligence dashboard for vaccination coverage monitoring",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html
+      lang="en"
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+    >
+      <body className="min-h-full h-full flex flex-col">{children}</body>
+    </html>
+  );
 }
 </file>
 
