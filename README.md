@@ -2,6 +2,10 @@
 
 Real Rails Intelligence Library for public health monitoring and immunisation coverage visibility.
 
+## Current Status
+
+Fully completed and operational. The FastAPI backend serves vaccination intelligence cleanly, and the Next.js frontend is integrated with a modern operational dashboard featuring live KPI counters for overall coverage, high-risk regions, missed-dose pressure, and herd gap, responsive Recharts visualisations for trends and completion funnels, and a granular regional coverage view that reacts instantly to multi-state dropdown filters for district, vaccine, cohort, and year.
+
 This project is a production-style demo application for tracking vaccination coverage across regions, surfacing missed-dose risk, and highlighting coverage gaps that can impact regional biosecurity readiness. The experience combines a FastAPI backend with a Next.js dashboard styled with the requested Real Rails visual language: dark fintech-style surfaces, cyan and indigo accents, and a 70/30 split between the main operational view and the intelligence sidebar.
 
 ## Overview
@@ -31,10 +35,10 @@ This project is a production-style demo application for tracking vaccination cov
 
 The interface uses the Real Rails DNA palette:
 
-- Background: #030712
+- Background: #021827 (Custom Deep DNA Maritime)
 - Surface: #0B1117
-- Accent primary: #38BDF8
-- Accent secondary: #818CF8
+- Accent primary: #FBBF24
+- Accent secondary: #F59E0B
 - Borders: #1F2937
 
 The design emphasizes subtle glassmorphism, clean typography, and a high-signal dashboard feel tailored for monitoring and triage.

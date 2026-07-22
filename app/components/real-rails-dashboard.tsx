@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { Activity, AlertTriangle, Download, ShieldCheck, TrendingUp, Users } from "lucide-react";
+import { Activity, AlertTriangle, Download, ShieldCheck, TrendingUp, Users, Info, X } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { DashboardData, RegionData } from "@/app/lib/mock-dashboard-data";
 import { mockDashboardData } from "@/app/lib/mock-dashboard-data";
@@ -82,9 +82,13 @@ export function RealRailsDashboard() {
     };
   }, [data, selectedYear, visibleRegions]);
 
+  const [isOpen, setIsOpen] = useState(false);
+  const [selectedRegion, setSelectedRegion] = useState<RegionData | null>(null);
+  const [showInfoModal, setShowInfoModal] = useState(false);
+
   if (!data) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#030712] text-slate-100">
+      <div className="flex min-h-screen items-center justify-center bg-[#021827] text-slate-100">
         <div className="rounded-2xl border border-slate-800 bg-[#0B1117] px-6 py-5 text-sm text-slate-300">Loading vaccination intelligence…</div>
       </div>
     );
@@ -102,181 +106,244 @@ export function RealRailsDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-[#030712] text-slate-100">
-      <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 lg:flex-row lg:px-6 lg:py-6">
-        <main className="flex-1 rounded-3xl border border-slate-800 bg-[#0B1117]/95 p-4 shadow-[0_0_45px_rgba(56,189,248,0.12)] lg:p-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-sm uppercase tracking-[0.35em] text-cyan-400">Real Rails Intelligence</p>
-              <h1 className="text-2xl font-semibold text-white">{data.title}</h1>
-              <p className="text-sm text-slate-400">{data.subtitle}</p>
-            </div>
-            <div className="rounded-full border border-cyan-500/40 bg-cyan-500/10 px-3 py-1 text-sm text-cyan-300">
-              {status === "live" ? "Live API • enriched" : "Mock fallback • demo ready"}
-            </div>
+    <div className="min-h-screen overflow-y-auto bg-[#0C0A04] text-slate-100">
+      {/* Fullscreen map stage (hero) */}
+      <section className="h-screen w-full relative z-0">
+        <LeafletMap
+          regions={visibleRegions}
+          selectedYear={selectedYear}
+          onMarkerClick={(region: RegionData) => {
+            if (selectedRegion?.id === region.id && isOpen) {
+              setIsOpen(false);
+              setSelectedRegion(null);
+            } else {
+              setSelectedRegion(region);
+              setIsOpen(true);
+            }
+          }}
+          onPopupButtonClick={(region: RegionData) => {
+            if (selectedRegion?.id === region.id && isOpen) {
+              setIsOpen(false);
+              setSelectedRegion(null);
+            } else {
+              setSelectedRegion(region);
+              setIsOpen(true);
+            }
+          }}
+        />
+      </section>
+
+      {/* Fixed top signature header */}
+      <header className="fixed top-0 left-0 right-0 z-30 bg-slate-950/60 backdrop-blur-md flex justify-between items-center px-6 py-4">
+        <div>
+          <p className="text-xs uppercase tracking-[0.35em] text-slate-400">INFOCREON INTERNSHIP</p>
+          <h1 className="text-sm font-semibold text-white">Vaccination & Immunisation Coverage Dashboard</h1>
+        </div>
+          <div className="flex items-center gap-3">
+            <div className="rounded-full border border-amber-500/30 bg-amber-500/8 px-3 py-1 text-sm text-amber-300">{status === "live" ? "Live API" : "Mock"}</div>
+            <div className="text-xs text-slate-400 px-2">Telemetry</div>
+            <button aria-label="toggle panel" onClick={() => setIsOpen((s) => !s)} className="p-2 rounded-md hover:bg-slate-800/40">
+              <X className="h-5 w-5 text-slate-200" />
+            </button>
+            <button aria-label="info" className="p-2 rounded-md hover:bg-slate-800/40" onClick={() => setShowInfoModal(true)}>
+              <Info className="h-5 w-5 text-slate-200" />
+            </button>
           </div>
+      </header>
 
-          <div className="mb-4 grid gap-3 md:grid-cols-3">
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
-              <div className="flex items-center gap-2 text-sm text-slate-400">
-                <ShieldCheck className="h-4 w-4 text-cyan-400" /> coverage pulse
-              </div>
-              <p className="mt-2 text-2xl font-semibold text-white">{formatPercent(summary?.coverage ?? data.summary.overallCoverage)}</p>
-            </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
-              <div className="flex items-center gap-2 text-sm text-slate-400">
-                <AlertTriangle className="h-4 w-4 text-amber-400" /> high-risk clusters
-              </div>
-              <p className="mt-2 text-2xl font-semibold text-white">{summary?.risk ?? data.summary.highRiskRegions}</p>
-            </div>
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
-              <div className="flex items-center gap-2 text-sm text-slate-400">
-                <TrendingUp className="h-4 w-4 text-indigo-400" /> missed-dose pressure
-              </div>
-              <p className="mt-2 text-2xl font-semibold text-white">{summary?.missedDoses.toFixed(1) ?? data.summary.avgMissedDoses.toFixed(1)}%</p>
-            </div>
+      {/* Single Intelligence slide-over panel */}
+      <aside className={`fixed top-0 right-0 h-screen w-full md:w-[420px] z-50 bg-slate-950/95 backdrop-blur-xl border-l border-slate-800 shadow-2xl transition-transform duration-300 ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+        <div className="p-4 flex items-center justify-between border-b border-slate-800">
+          <div>
+            <p className="text-sm uppercase tracking-[0.3em] text-amber-300">Intelligence Sidebar</p>
+            <h3 className="mt-1 text-lg font-semibold text-white">Why this matters</h3>
           </div>
+          <button onClick={() => setIsOpen(false)} className="p-2 rounded hover:bg-slate-800/40"><X className="h-5 w-5 text-slate-200" /></button>
+        </div>
 
-          <div className="mb-4 flex flex-wrap gap-2">
-            <select className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-sm text-slate-200" value={selectedDistrict} onChange={(event) => setSelectedDistrict(event.target.value)}>
-              <option value="All">All districts</option>
-              {data.districts.map((district) => (
-                <option key={district} value={district}>{district}</option>
-              ))}
-            </select>
-            <select className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-sm text-slate-200" value={selectedVaccine} onChange={(event) => setSelectedVaccine(event.target.value)}>
-              <option value="All">All vaccines</option>
-              {data.vaccines.map((vaccine) => (
-                <option key={vaccine} value={vaccine}>{vaccine}</option>
-              ))}
-            </select>
-            <select className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-sm text-slate-200" value={selectedCohort} onChange={(event) => setSelectedCohort(event.target.value)}>
-              <option value="All">All cohorts</option>
-              {data.cohortsFilter.map((cohort) => (
-                <option key={cohort} value={cohort}>{cohort}</option>
-              ))}
-            </select>
-            <select className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-sm text-slate-200" value={selectedYear} onChange={(event) => setSelectedYear(event.target.value)}>
-              {data.years.map((year) => (
-                <option key={year} value={year}>{year}</option>
-              ))}
-            </select>
-          </div>
+        <div className="p-6 overflow-y-auto flex-1 custom-scrollbar">
+          <p className="text-sm leading-6 text-slate-400">{data.insight.whyItMatters}</p>
 
-          <div className="mb-4">
-            <LeafletMap regions={visibleRegions} selectedYear={selectedYear} />
-          </div>
-
-          <div className="grid gap-4 xl:grid-cols-2">
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
-              <div className="mb-2 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-white">Coverage trend vs herd threshold</h2>
-                <span className="text-xs text-slate-400">{selectedYear} snapshot</span>
+          <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+            <div className="flex items-start gap-3">
+              <div className="mt-1">
+                <Activity className="h-5 w-5 text-amber-400" />
               </div>
-              <div className="h-56">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={visibleTimeline}>
-                    <CartesianGrid stroke="#1F2937" vertical={false} />
-                    <XAxis dataKey="year" stroke="#94A3B8" />
-                    <YAxis stroke="#94A3B8" domain={[80, 100]} />
-                    <Tooltip />
-                    <Line type="monotone" dataKey="coverage" stroke="#38BDF8" strokeWidth={3} />
-                    <Line type="monotone" dataKey="threshold" stroke="#818CF8" strokeDasharray="5 5" />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
-              <div className="mb-2 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-white">Vaccine completion funnel</h2>
-                <span className="text-xs text-slate-400">completion by dose</span>
-              </div>
-              <div className="h-56">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={visibleFunnel} dataKey="value" nameKey="name" innerRadius={50} outerRadius={90} paddingAngle={3}>
-                      {visibleFunnel.map((entry) => (
-                        <Cell key={entry.name} fill={entry.fill} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
+              <div>
+                <div className="text-sm font-semibold text-white">Key signal</div>
+                <div className="text-sm text-slate-400 mt-1">{data.insight.keySignal ?? 'Coverage is rising but still below herd threshold across high-mobility corridors.'}</div>
               </div>
             </div>
           </div>
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-[1.2fr_0.8fr]">
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
-              <div className="mb-2 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-white">Catch-up cohort performance</h2>
-                <span className="text-xs text-slate-400">coverage vs target</span>
-              </div>
-              <div className="h-56">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={visibleCohorts}>
-                    <CartesianGrid stroke="#1F2937" vertical={false} />
-                    <XAxis dataKey="name" stroke="#94A3B8" />
-                    <YAxis stroke="#94A3B8" domain={[0, 100]} />
-                    <Tooltip />
-                    <Bar dataKey="coverage" fill="#38BDF8" radius={[8, 8, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
+          <div className="mt-5">
+            <h3 className="text-sm font-semibold text-white">Who controls the rail</h3>
+            <p className="mt-2 text-sm text-slate-400">{data.insight.governance}</p>
+          </div>
 
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-white">Missed-dose alert panel</h2>
-                <Users className="h-4 w-4 text-cyan-400" />
-              </div>
-              <div className="space-y-3">
-                {visibleRegions.slice(0, 3).map((region) => (
-                  <div key={region.id} className="rounded-xl border border-slate-800 bg-[#030712] p-3">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="font-medium text-white">{region.name}</span>
-                      <span className="text-cyan-300">{(region.coverageByYear[selectedYear] ?? region.coverage).toFixed(1)}%</span>
-                    </div>
-                    <p className="mt-1 text-xs text-slate-400">{region.priority} • {region.risk}</p>
-                  </div>
+          <div className="mt-5">
+            <h3 className="text-sm font-semibold text-white">Functional filters</h3>
+            <div className="mt-3 flex flex-col gap-3">
+              <select className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-sm text-slate-200" value={selectedDistrict} onChange={(event) => setSelectedDistrict(event.target.value)}>
+                <option value="All">All districts</option>
+                {data.districts.map((district) => (
+                  <option key={district} value={district}>{district}</option>
                 ))}
-              </div>
+              </select>
+              <select className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-sm text-slate-200" value={selectedVaccine} onChange={(event) => setSelectedVaccine(event.target.value)}>
+                <option value="All">All vaccines</option>
+                {data.vaccines.map((vaccine) => (
+                  <option key={vaccine} value={vaccine}>{vaccine}</option>
+                ))}
+              </select>
+              <select className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-sm text-slate-200" value={selectedCohort} onChange={(event) => setSelectedCohort(event.target.value)}>
+                <option value="All">All cohorts</option>
+                {data.cohortsFilter.map((cohort) => (
+                  <option key={cohort} value={cohort}>{cohort}</option>
+                ))}
+              </select>
+              <select className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-sm text-slate-200" value={selectedYear} onChange={(event) => setSelectedYear(event.target.value)}>
+                {data.years.map((year) => (
+                  <option key={year} value={year}>{year}</option>
+                ))}
+              </select>
             </div>
           </div>
-        </main>
 
-        <aside className="w-full rounded-3xl border border-slate-800 bg-[#0B1117]/95 p-4 shadow-[0_0_35px_rgba(129,140,248,0.10)] lg:w-[30%] lg:p-5">
-          <div className="space-y-4">
-            <div>
-              <p className="text-sm uppercase tracking-[0.3em] text-indigo-400">Intelligence Sidebar</p>
-              <h2 className="mt-1 text-xl font-semibold text-white">Why this matters</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-400">{data.insight.whyItMatters}</p>
-            </div>
-
-            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                <Activity className="h-4 w-4 text-cyan-400" /> Key signal
-              </div>
-              <p className="mt-2 text-sm text-slate-400">Coverage is rising but still below herd threshold across high-mobility corridors.</p>
-            </div>
-
-            <div>
-              <h3 className="text-sm font-semibold text-white">Who controls the rail</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-400">{data.insight.governance}</p>
-            </div>
-
-            <div>
-              <h3 className="text-sm font-semibold text-white">Functional filters</h3>
-              <p className="mt-2 text-sm text-slate-400">Use district, vaccine, and cohort filters to pinpoint the gap before it widens.</p>
-            </div>
-
-            <button onClick={handleDownload} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-cyan-500/40 bg-cyan-500/10 px-4 py-3 text-sm font-medium text-cyan-200 transition hover:bg-cyan-500/20">
+          <div className="mt-6">
+            <button onClick={handleDownload} className="w-full rounded-full border border-slate-700 bg-transparent px-4 py-3 text-sm font-semibold text-amber-200 hover:bg-amber-500/8 flex items-center justify-center gap-2"> 
               <Download className="h-4 w-4" /> Download sample data
             </button>
           </div>
-        </aside>
-      </div>
+        </div>
+      </aside>
+
+      {/* Analytics grid layer below the map */}
+      <main className="max-w-7xl mx-auto px-4 py-8 space-y-6">
+        <div className="grid gap-3 md:grid-cols-3">
+          <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
+            <div className="flex items-center gap-2 text-sm text-slate-400">
+              <ShieldCheck className="h-4 w-4 text-amber-400" /> coverage pulse
+            </div>
+            <p className="mt-2 text-2xl font-semibold text-white">{formatPercent(summary?.coverage ?? data.summary.overallCoverage)}</p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
+            <div className="flex items-center gap-2 text-sm text-slate-400">
+              <AlertTriangle className="h-4 w-4 text-amber-400" /> high-risk clusters
+            </div>
+            <p className="mt-2 text-2xl font-semibold text-white">{summary?.risk ?? data.summary.highRiskRegions}</p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
+            <div className="flex items-center gap-2 text-sm text-slate-400">
+              <TrendingUp className="h-4 w-4 text-amber-400" /> missed-dose pressure
+            </div>
+            <p className="mt-2 text-2xl font-semibold text-white">{summary?.missedDoses.toFixed(1) ?? data.summary.avgMissedDoses.toFixed(1)}%</p>
+          </div>
+        </div>
+
+        {/* Filters moved to Intelligence Sidebar */}
+
+        <div className="grid gap-4 xl:grid-cols-2">
+          <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-white">Coverage trend vs herd threshold</h2>
+              <span className="text-xs text-slate-400">{selectedYear} snapshot</span>
+            </div>
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={visibleTimeline}>
+                  <CartesianGrid stroke="#1F2937" vertical={false} />
+                  <XAxis dataKey="year" stroke="#94A3B8" />
+                  <YAxis stroke="#94A3B8" domain={[80, 100]} />
+                  <Tooltip />
+                  <Line type="monotone" dataKey="coverage" stroke="#FBBF24" strokeWidth={3} />
+                  <Line type="monotone" dataKey="threshold" stroke="#F59E0B" strokeDasharray="5 5" />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-white">Vaccine completion funnel</h2>
+              <span className="text-xs text-slate-400">completion by dose</span>
+            </div>
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie data={visibleFunnel} dataKey="value" nameKey="name" innerRadius={50} outerRadius={90} paddingAngle={3}>
+                    {visibleFunnel.map((entry) => (
+                      <Cell key={entry.name} fill={entry.fill} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-4 xl:grid-cols-[1.2fr_0.8fr]">
+          <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-white">Catch-up cohort performance</h2>
+              <span className="text-xs text-slate-400">coverage vs target</span>
+            </div>
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={visibleCohorts}>
+                  <CartesianGrid stroke="#1F2937" vertical={false} />
+                  <XAxis dataKey="name" stroke="#94A3B8" />
+                  <YAxis stroke="#94A3B8" domain={[0, 100]} />
+                  <Tooltip />
+                  <Bar dataKey="coverage" fill="#FBBF24" radius={[8, 8, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-white">Missed-dose alert panel</h2>
+              <Users className="h-4 w-4 text-amber-400" />
+            </div>
+            <div className="space-y-3">
+              {visibleRegions.slice(0, 3).map((region) => (
+                <div key={region.id} className="rounded-xl border border-slate-800 bg-[#021827] p-3">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-medium text-white">{region.name}</span>
+                    <span className="text-amber-300">{(region.coverageByYear[selectedYear] ?? region.coverage).toFixed(1)}%</span>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-400">{region.priority} • {region.risk}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Intelligence sidebar removed from page flow — slide-over is the single panel */}
+      </main>
+      {/* Developer metadata modal */}
+      {showInfoModal && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/60" onClick={() => setShowInfoModal(false)} />
+          <div className="relative z-50 w-full max-w-lg rounded-xl bg-[#0B1117] border border-slate-800 p-6 text-white">
+            <div className="flex justify-between items-start">
+              <div>
+                <h3 className="text-lg font-semibold">Developer signature</h3>
+                <p className="text-sm text-slate-400">Architect: LIVIN LINSON</p>
+                <p className="text-sm text-slate-400">Batch: 5</p>
+                <p className="text-sm text-slate-400">PoC ID: 22</p>
+                <p className="text-sm text-slate-400">GitHub: livin00</p>
+                <p className="text-sm text-slate-400">Stack: Next.js + FastAPI + Tailwind CSS, Recharts</p>
+              </div>
+              <button className="p-2 rounded hover:bg-slate-800/40" onClick={() => setShowInfoModal(false)}><X className="h-5 w-5 text-slate-200" /></button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

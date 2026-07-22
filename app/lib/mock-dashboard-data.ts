@@ -141,8 +141,8 @@ export const mockDashboardData: DashboardData = {
     { year: "2024", coverage: 91.8, threshold: 95 },
   ],
   funnel: [
-    { name: "BCG", value: 93, fill: "#38BDF8" },
-    { name: "MMR", value: 88, fill: "#818CF8" },
+    { name: "BCG", value: 93, fill: "#FBBF24" },
+    { name: "MMR", value: 88, fill: "#F59E0B" },
     { name: "Polio", value: 91, fill: "#F59E0B" },
   ],
   cohorts: [
