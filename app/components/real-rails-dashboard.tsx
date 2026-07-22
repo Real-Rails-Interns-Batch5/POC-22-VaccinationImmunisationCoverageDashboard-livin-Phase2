@@ -327,19 +327,51 @@ export function RealRailsDashboard() {
       </main>
       {/* Developer metadata modal */}
       {showInfoModal && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center">
+        <div className="fixed inset-0 z-40 flex items-center justify-center px-4">
           <div className="absolute inset-0 bg-black/60" onClick={() => setShowInfoModal(false)} />
-          <div className="relative z-50 w-full max-w-lg rounded-xl bg-[#0B1117] border border-slate-800 p-6 text-white">
-            <div className="flex justify-between items-start">
-              <div>
-                <h3 className="text-lg font-semibold">Developer signature</h3>
-                <p className="text-sm text-slate-400">Architect: LIVIN LINSON</p>
-                <p className="text-sm text-slate-400">Batch: 5</p>
-                <p className="text-sm text-slate-400">PoC ID: 22</p>
-                <p className="text-sm text-slate-400">GitHub: livin00</p>
-                <p className="text-sm text-slate-400">Stack: Next.js + FastAPI + Tailwind CSS, Recharts</p>
+          <div className="relative z-50 w-full max-w-lg overflow-hidden rounded-3xl border border-slate-800 bg-[#07121B] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950/80 px-6 py-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-900/90 text-amber-300">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
+                    <path d="M12 12c2.21 0 4-1.79 4-4S14.21 4 12 4 8 5.79 8 8s1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-xl font-semibold text-white">Developer Signature</h3>
+                  <p className="text-sm text-slate-400">Verified project author details</p>
+                </div>
               </div>
-              <button className="p-2 rounded hover:bg-slate-800/40" onClick={() => setShowInfoModal(false)}><X className="h-5 w-5 text-slate-200" /></button>
+              <button className="rounded-full p-2 text-slate-300 transition hover:bg-slate-800/60" onClick={() => setShowInfoModal(false)}>
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4 px-6 py-6 text-sm text-slate-300">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <span className="text-xs uppercase tracking-[0.3em] text-slate-500">Architect</span>
+                <span className="font-medium text-white">LIVIN LINSON</span>
+              </div>
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <span className="text-xs uppercase tracking-[0.3em] text-slate-500">Batch</span>
+                <span className="font-medium text-white">Batch 5 Interns</span>
+              </div>
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <span className="text-xs uppercase tracking-[0.3em] text-slate-500">PoC ID</span>
+                <span className="font-medium text-white">22</span>
+              </div>
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <span className="text-xs uppercase tracking-[0.3em] text-slate-500">GitHub</span>
+                <span className="font-medium text-white">livin00</span>
+              </div>
+              <div className="flex items-start justify-between pt-3">
+                <span className="text-xs uppercase tracking-[0.3em] text-slate-500">Stack</span>
+                <span className="max-w-[60%] text-right font-medium text-white">Next.js, FastAPI, Tailwind CSS</span>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-800 bg-slate-950/80 px-6 py-4 text-center text-xs text-slate-500">
+              © 2026 Infocreon Internship
             </div>
           </div>
         </div>
