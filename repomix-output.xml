@@ -54,6 +54,8 @@ backend/
   app/
     main.py
     mock_data.json
+  Dockerfile
+  requirements.txt
 public/
   file.svg
   globe.svg
@@ -65,7 +67,11 @@ screenshots/
   coverage-trend-cohort-insights.png
   missed-dose-alert-view.png
   regional-coverage-map.png
+.dockerignore
+.env.example
 .gitignore
+docker-compose.yml
+Dockerfile
 eslint.config.mjs
 next.config.ts
 package.json
@@ -76,6 +82,138 @@ tsconfig.json
 
 <files>
 This section contains the contents of the repository's files.
+
+<file path="backend/Dockerfile">
+FROM python:3.12-slim
+
+WORKDIR /app
+
+# Copy requirements and install
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy backend app code
+COPY app /app/app
+
+# Set PYTHONPATH so 'app.main' module can be resolved if needed
+ENV PYTHONPATH=/app
+
+# Expose port 8000
+EXPOSE 8000
+
+# Command to run FastAPI app using uvicorn
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+</file>
+
+<file path="backend/requirements.txt">
+fastapi[standard]
+pydantic
+uvicorn
+</file>
+
+<file path=".dockerignore">
+.git
+.gitignore
+node_modules
+.next
+.venv
+venv
+__pycache__
+*.pyc
+.env
+.env.local
+.env.*.local
+repomix-output.xml
+</file>
+
+<file path=".env.example">
+# ==============================================================================
+# Environment Variables Configuration
+# ==============================================================================
+
+# Mapbox API Key (used by the frontend)
+NEXT_PUBLIC_MAPBOX_API_KEY=your_mapbox_api_key_here
+
+# Data API Key (used by the backend, if applicable)
+DATA_API_KEY=your_data_api_key_here
+</file>
+
+<file path="docker-compose.yml">
+version: "3.8"
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_MAPBOX_API_KEY: ${NEXT_PUBLIC_MAPBOX_API_KEY:-}
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+    depends_on:
+      - backend
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+</file>
+
+<file path="Dockerfile">
+# Stage 1: Install dependencies
+FROM node:20-alpine AS deps
+WORKDIR /app
+COPY package.json package-lock.json* ./
+RUN npm ci
+
+# Stage 2: Build the Next.js app
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+
+# Pass build-time variables (if needed during next build)
+ARG NEXT_PUBLIC_MAPBOX_API_KEY
+ENV NEXT_PUBLIC_MAPBOX_API_KEY=${NEXT_PUBLIC_MAPBOX_API_KEY}
+
+RUN npm run build
+
+# Stage 3: Run the production server
+FROM node:20-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+
+# Next.js collects completely anonymous telemetry data about general usage.
+# Learn more here: https://nextjs.org/telemetry
+# Uncomment the following line in case you want to disable telemetry during runtime.
+ENV NEXT_TELEMETRY_DISABLED=1
+
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
+
+# Expose Next.js port
+EXPOSE 3000
+
+ENV PORT=3000
+ENV HOSTNAME="0.0.0.0"
+
+# Note: Using standalone output requires `output: 'standalone'` in next.config.ts.
+# Without it, we use `npm start` instead of running server.js directly.
+COPY --from=builder /app/package.json ./package.json
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/.next ./.next
+
+CMD ["npm", "start"]
+</file>
 
 <file path="backend/app/main.py">
 from fastapi import FastAPI

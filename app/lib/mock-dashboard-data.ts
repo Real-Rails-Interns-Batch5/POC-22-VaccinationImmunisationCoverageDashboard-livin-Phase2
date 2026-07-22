@@ -27,6 +27,7 @@ export interface DashboardData {
   insight: {
     whyItMatters: string;
     governance: string;
+    keySignal?: string;
   };
   regions: RegionData[];
   timeline: Array<{ year: string; coverage: number; threshold: number }>;
