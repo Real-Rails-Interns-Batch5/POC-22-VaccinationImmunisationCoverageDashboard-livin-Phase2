@@ -17,4 +17,4 @@ EXPOSE 8000
 
 # Command to run FastAPI app using uvicorn
 # Render provides PORT env var at runtime; default to 8000 for local dev
-CMD uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
