@@ -10,8 +10,10 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Pass build-time variables (if needed during next build)
+# Pass build-time variables to Next.js build
+ARG NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_MAPBOX_API_KEY
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 ENV NEXT_PUBLIC_MAPBOX_API_KEY=${NEXT_PUBLIC_MAPBOX_API_KEY}
 
 RUN npm run build

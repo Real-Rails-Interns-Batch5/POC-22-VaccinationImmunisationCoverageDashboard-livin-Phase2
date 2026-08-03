@@ -6,7 +6,8 @@ import { Activity, AlertTriangle, Download, ShieldCheck, TrendingUp, Users, Info
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { DashboardData, RegionData } from "@/app/lib/mock-dashboard-data";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+// Evaluate at build time (not runtime)
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "https://poc-22.onrender.com";
 
 const LeafletMap = dynamic(() => import("@/app/components/leaflet-map").then((mod) => mod.LeafletMap), { ssr: false });
 
