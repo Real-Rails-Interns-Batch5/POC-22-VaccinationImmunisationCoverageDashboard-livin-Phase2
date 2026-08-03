@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { Activity, AlertTriangle, Download, RefreshCw, ShieldCheck, TrendingUp, Users, Info, X } from "lucide-react";
+import { Activity, AlertTriangle, Download, ShieldCheck, TrendingUp, Users, Info, X } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { DashboardData, RegionData } from "@/app/lib/mock-dashboard-data";
 
@@ -14,10 +14,24 @@ function formatPercent(value: number) {
   return `${value.toFixed(1)}%`;
 }
 
+const emptyData: DashboardData = {
+  title: "Vaccination & Immunisation Coverage Dashboard",
+  subtitle: "",
+  summary: { overallCoverage: 0, highRiskRegions: 0, avgMissedDoses: 0, herdGap: 0 },
+  insight: { whyItMatters: "Waiting for backend data…", governance: "" },
+  regions: [],
+  timeline: [],
+  funnel: [],
+  cohorts: [],
+  districts: [],
+  vaccines: [],
+  cohortsFilter: [],
+  years: ["2024"],
+};
+
 export function RealRailsDashboard() {
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [status, setStatus] = useState<"loading" | "live" | "error">("loading");
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [data, setData] = useState<DashboardData>(emptyData);
+  const [status, setStatus] = useState<"loading" | "live" | "offline">("loading");
   const [selectedVaccine, setSelectedVaccine] = useState("All");
   const [selectedCohort, setSelectedCohort] = useState("All");
   const [selectedDistrict, setSelectedDistrict] = useState("All");
@@ -25,7 +39,6 @@ export function RealRailsDashboard() {
 
   const fetchData = async (signal?: AbortSignal) => {
     setStatus("loading");
-    setErrorMsg(null);
     try {
       const response = await fetch(`${API_URL}/api/vaccination-data`, { cache: "no-store", signal });
       if (!response.ok) throw new Error(`Backend returned ${response.status}`);
@@ -34,8 +47,7 @@ export function RealRailsDashboard() {
       setStatus("live");
     } catch (err: unknown) {
       if (err instanceof DOMException && err.name === "AbortError") return;
-      setStatus("error");
-      setErrorMsg(err instanceof Error ? err.message : "Failed to reach the backend");
+      setStatus("offline");
     }
   };
 
@@ -47,7 +59,6 @@ export function RealRailsDashboard() {
   }, []);
 
   const visibleRegions = useMemo(() => {
-    if (!data) return [] as RegionData[];
     return data.regions.filter((region) => {
       const districtMatch = selectedDistrict === "All" || region.district === selectedDistrict;
       const vaccineMatch = selectedVaccine === "All" || region.vaccines.some((vaccine) => vaccine.name === selectedVaccine);
@@ -57,22 +68,18 @@ export function RealRailsDashboard() {
   }, [data, selectedDistrict, selectedCohort, selectedVaccine]);
 
   const visibleTimeline = useMemo(() => {
-    if (!data) return [];
     return data.timeline.map((item) => ({ ...item, coverage: item.year === selectedYear ? item.coverage : item.coverage }));
   }, [data, selectedYear]);
 
   const visibleFunnel = useMemo(() => {
-    if (!data) return [];
     return data.funnel.filter((item) => selectedVaccine === "All" || item.name === selectedVaccine);
   }, [data, selectedVaccine]);
 
   const visibleCohorts = useMemo(() => {
-    if (!data) return [];
     return data.cohorts.filter((item) => selectedCohort === "All" || item.name === selectedCohort);
   }, [data, selectedCohort]);
 
   const summary = useMemo(() => {
-    if (!data) return null;
     const totalCoverage = visibleRegions.reduce((acc, region) => acc + (region.coverageByYear[selectedYear] ?? region.coverage), 0) / Math.max(visibleRegions.length, 1);
     return {
       coverage: totalCoverage,
@@ -85,23 +92,7 @@ export function RealRailsDashboard() {
   const [selectedRegion, setSelectedRegion] = useState<RegionData | null>(null);
   const [showInfoModal, setShowInfoModal] = useState(false);
 
-  if (status === "error") {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#021827] text-slate-100">
-        <div className="rounded-2xl border border-red-800/40 bg-[#0B1117] px-6 py-5 text-sm text-red-300 text-center max-w-md">
-          <AlertTriangle className="mx-auto h-8 w-8 text-red-400 mb-3" />
-          <p className="font-semibold text-white mb-1">Backend Unreachable</p>
-          <p className="text-slate-400 text-xs">{errorMsg ?? "Could not connect to the vaccination data API."}</p>
-          <p className="text-slate-500 text-xs mt-2">Make sure the FastAPI backend is running at <code className="text-amber-300">{API_URL}</code></p>
-        </div>
-        <button onClick={() => fetchData()} className="flex items-center gap-2 rounded-full border border-slate-700 bg-transparent px-5 py-2.5 text-sm font-semibold text-amber-200 hover:bg-amber-500/10 transition">
-          <RefreshCw className="h-4 w-4" /> Retry
-        </button>
-      </div>
-    );
-  }
-
-  if (!data) {
+  if (status === "loading" && data === emptyData) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#021827] text-slate-100">
         <div className="rounded-2xl border border-slate-800 bg-[#0B1117] px-6 py-5 text-sm text-slate-300">Loading vaccination intelligence…</div>
@@ -155,7 +146,13 @@ export function RealRailsDashboard() {
           <h1 className="text-sm font-semibold text-white">Vaccination & Immunisation Coverage Dashboard</h1>
         </div>
           <div className="flex items-center gap-3">
-            <div className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-sm text-emerald-300">● Live API</div>
+            <div className={`rounded-full border px-3 py-1 text-sm ${
+              status === "live"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                : status === "offline"
+                ? "border-red-500/30 bg-red-500/10 text-red-300"
+                : "border-amber-500/30 bg-amber-500/10 text-amber-300"
+            }`}>{status === "live" ? "● Live API" : status === "offline" ? "● Offline" : "● Loading…"}</div>
             <div className="text-xs text-slate-400 px-2">Telemetry</div>
             <button aria-label="toggle panel" onClick={() => setIsOpen((s) => !s)} className="p-2 rounded-md hover:bg-slate-800/40">
               <X className="h-5 w-5 text-slate-200" />
@@ -240,21 +237,21 @@ export function RealRailsDashboard() {
             <div className="flex items-center gap-2 text-sm text-slate-400">
               <ShieldCheck className="h-4 w-4 text-amber-400" /> coverage pulse
             </div>
-            <p className="mt-2 text-2xl font-semibold text-white">{formatPercent(summary?.coverage ?? data.summary.overallCoverage)}</p>
+            <p className="mt-2 text-2xl font-semibold text-white">{formatPercent(summary.coverage)}</p>
           </div>
 
           <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
             <div className="flex items-center gap-2 text-sm text-slate-400">
               <AlertTriangle className="h-4 w-4 text-amber-400" /> high-risk clusters
             </div>
-            <p className="mt-2 text-2xl font-semibold text-white">{summary?.risk ?? data.summary.highRiskRegions}</p>
+            <p className="mt-2 text-2xl font-semibold text-white">{summary.risk}</p>
           </div>
 
           <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
             <div className="flex items-center gap-2 text-sm text-slate-400">
               <TrendingUp className="h-4 w-4 text-amber-400" /> missed-dose pressure
             </div>
-            <p className="mt-2 text-2xl font-semibold text-white">{summary?.missedDoses.toFixed(1) ?? data.summary.avgMissedDoses.toFixed(1)}%</p>
+            <p className="mt-2 text-2xl font-semibold text-white">{summary.missedDoses.toFixed(1)}%</p>
           </div>
         </div>
 
