@@ -6,7 +6,7 @@ Real Rails Intelligence Library for public health monitoring and immunisation co
 
 Fully completed and operational. The FastAPI backend serves vaccination intelligence cleanly, and the Next.js frontend is integrated with a modern operational dashboard featuring live KPI counters for overall coverage, high-risk regions, missed-dose pressure, and herd gap, responsive Recharts visualisations for trends and completion funnels, and a granular regional coverage view that reacts instantly to multi-state dropdown filters for district, vaccine, cohort, and year.
 
-This project is a production-style demo application for tracking vaccination coverage across regions, surfacing missed-dose risk, and highlighting coverage gaps that can impact regional biosecurity readiness. The experience combines a FastAPI backend with a Next.js dashboard styled with the requested Real Rails visual language: dark fintech-style surfaces, cyan and indigo accents, and a 70/30 split between the main operational view and the intelligence sidebar.
+The application is fully containerised and can be spun up with a single `docker-compose up --build` command.
 
 ## Overview
 
@@ -19,27 +19,28 @@ This project is a production-style demo application for tracking vaccination cov
 
 ### Backend
 - Location: [backend](backend)
-- Runtime: FastAPI
+- Runtime: FastAPI + Uvicorn (Python 3.12)
 - Port: 8000
 - Primary endpoints:
-  - GET /health
-  - GET /api/vaccination-data
+  - `GET /health`
+  - `GET /api/vaccination-data`
 
 ### Frontend
 - Location: [app](app)
-- Runtime: Next.js + React + TypeScript + Tailwind CSS + Recharts + Leaflet
+- Runtime: Next.js 16 + React 19 + TypeScript + Tailwind CSS v4 + Recharts + Leaflet
 - Port: 3000
+- Output mode: `standalone` (optimised for Docker)
 - Layout: two-column experience with a dominant map and analytics view plus a compact intelligence sidebar
 
 ## Visual Identity
 
 The interface uses the Real Rails DNA palette:
 
-- Background: #021827 (Custom Deep DNA Maritime)
-- Surface: #0B1117
-- Accent primary: #FBBF24
-- Accent secondary: #F59E0B
-- Borders: #1F2937
+- Background: `#021827` (Custom Deep DNA Maritime)
+- Surface: `#0B1117`
+- Accent primary: `#FBBF24`
+- Accent secondary: `#F59E0B`
+- Borders: `#1F2937`
 
 The design emphasizes subtle glassmorphism, clean typography, and a high-signal dashboard feel tailored for monitoring and triage.
 
@@ -54,7 +55,7 @@ The design emphasizes subtle glassmorphism, clean typography, and a high-signal 
 
 ### Intelligence sidebar
 - KPI summary cards for overall coverage, high-risk regions, missed-dose pressure, and herd gap
-- “Why this matters” explanation for regional immunisation intelligence
+- "Why this matters" explanation for regional immunisation intelligence
 - Governance context covering WHO/UNICEF, national health authorities, and public health coordination
 - Functional filters for district, vaccine, cohort, and year
 - Download action for sample data
@@ -75,48 +76,116 @@ The design emphasizes subtle glassmorphism, clean typography, and a high-signal 
 
 ## Running the project
 
-### Backend
+### Option 1 — Docker (recommended)
 
-From the repository root:
+> Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/) to be running.
+
+**1. Configure environment variables**
+
+Copy the example env file and fill in your API keys:
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env` and set your values:
+
+```env
+NEXT_PUBLIC_MAPBOX_API_KEY=your_mapbox_api_key_here
+DATA_API_KEY=your_data_api_key_here
+```
+
+**2. Build and start all services**
+
+```bash
+docker-compose up --build
+```
+
+This single command builds and starts both services:
+
+| Service  | URL                          |
+|----------|------------------------------|
+| Frontend | http://localhost:3000        |
+| Backend  | http://localhost:8000        |
+| API docs | http://localhost:8000/docs   |
+| Health   | http://localhost:8000/health |
+
+**3. Stop the stack**
+
+```bash
+docker-compose down
+```
+
+### Option 2 — Local development
+
+**Backend**
 
 ```bash
 cd backend
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+pip install -r requirements.txt
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-The API will be available at:
-- http://127.0.0.1:8000/health
-- http://127.0.0.1:8000/docs
-
-### Frontend
-
-From the repository root:
+**Frontend**
 
 ```bash
 npm install
-npm run dev -- --hostname 127.0.0.1 --port 3000
+npm run dev
 ```
 
-Open http://127.0.0.1:3000 to view the dashboard.
+Open http://localhost:3000 to view the dashboard.
 
-## Mock data and fallback
+## Docker architecture
 
-The backend serves structured mock immunisation intelligence data and is designed to fall back to local mock content if the live data layer is unavailable. This keeps the dashboard interactive for demos and walkthroughs.
-
-## Security and guardrails
-
-- Environment-based configuration is preferred for external services
-- No hardcoded secrets are used in app logic
-- CORS is enabled for local frontend-to-backend communication
-- Data schemas are validated with FastAPI/Pydantic
+```text
+docker-compose.yml          # Orchestrates frontend + backend services
+Dockerfile                  # Multi-stage Next.js frontend image
+  └── Stage 1 (deps)        # Install npm dependencies
+  └── Stage 2 (builder)     # next build → produces .next/standalone
+  └── Stage 3 (runner)      # Lightweight Alpine image, runs node server.js
+backend/
+  └── Dockerfile            # Python 3.12-slim FastAPI image
+  └── requirements.txt      # fastapi[standard], uvicorn, pydantic
+.env.example                # Environment variable template
+.dockerignore               # Excludes node_modules, .venv, .next, etc.
+```
 
 ## Project structure
 
 ```text
 app/                # Next.js dashboard UI
-backend/            # FastAPI backend and mock data
+  components/       # React components (dashboard, Leaflet map)
+  lib/              # TypeScript types and mock data
+backend/
+  app/              # FastAPI application
+    main.py         # API routes and Pydantic models
+    mock_data.json  # Static vaccination intelligence data
+  Dockerfile        # Backend container image
+  requirements.txt  # Python dependencies
 screenshots/        # Dashboard screenshots
+Dockerfile          # Frontend multi-stage container image
+docker-compose.yml  # Full-stack orchestration
+.env.example        # Environment variable template
 ```
+
+## Environment variables
+
+| Variable                    | Used by  | Description                          |
+|-----------------------------|----------|--------------------------------------|
+| `NEXT_PUBLIC_MAPBOX_API_KEY`| Frontend | Mapbox API key for map tile rendering|
+| `DATA_API_KEY`              | Backend  | Key for any external data API access |
+
+## Mock data and fallback
+
+The backend serves structured mock immunisation intelligence data. If the backend is unreachable, the frontend automatically falls back to local mock data embedded in the application, keeping the dashboard interactive for demos and walkthroughs.
+
+## Security and guardrails
+
+- All secrets are loaded from `.env` at runtime — never hardcoded
+- `.env` is listed in `.gitignore` and `.dockerignore`
+- CORS is scoped to the frontend origin only
+- Data schemas are validated with FastAPI/Pydantic
+- Docker images are based on minimal `alpine` / `slim` base images
 
 ## Next steps
 
@@ -125,6 +194,7 @@ Potential extensions include:
 - richer geographic map overlays
 - historical trend forecasting
 - expanded cohort and district drill-downs
+- Kubernetes deployment manifests (Helm chart)
 
 ---
 

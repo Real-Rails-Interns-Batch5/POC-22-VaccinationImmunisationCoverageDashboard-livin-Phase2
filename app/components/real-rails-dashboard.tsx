@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { Activity, AlertTriangle, Download, ShieldCheck, TrendingUp, Users, Info, X } from "lucide-react";
+import { Activity, AlertTriangle, Download, RefreshCw, ShieldCheck, TrendingUp, Users, Info, X } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { DashboardData, RegionData } from "@/app/lib/mock-dashboard-data";
-import { mockDashboardData } from "@/app/lib/mock-dashboard-data";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
 const LeafletMap = dynamic(() => import("@/app/components/leaflet-map").then((mod) => mod.LeafletMap), { ssr: false });
 
@@ -15,36 +16,34 @@ function formatPercent(value: number) {
 
 export function RealRailsDashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
-  const [status, setStatus] = useState<"loading" | "live" | "fallback">("loading");
+  const [status, setStatus] = useState<"loading" | "live" | "error">("loading");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [selectedVaccine, setSelectedVaccine] = useState("All");
   const [selectedCohort, setSelectedCohort] = useState("All");
   const [selectedDistrict, setSelectedDistrict] = useState("All");
   const [selectedYear, setSelectedYear] = useState("2024");
 
+  const fetchData = async (signal?: AbortSignal) => {
+    setStatus("loading");
+    setErrorMsg(null);
+    try {
+      const response = await fetch(`${API_URL}/api/vaccination-data`, { cache: "no-store", signal });
+      if (!response.ok) throw new Error(`Backend returned ${response.status}`);
+      const payload = (await response.json()) as DashboardData;
+      setData(payload);
+      setStatus("live");
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      setStatus("error");
+      setErrorMsg(err instanceof Error ? err.message : "Failed to reach the backend");
+    }
+  };
+
   useEffect(() => {
-    let active = true;
-
-    const loadData = async () => {
-      try {
-        const response = await fetch("http://127.0.0.1:8000/api/vaccination-data", { cache: "no-store" });
-        if (!response.ok) throw new Error("Backend unavailable");
-        const payload = (await response.json()) as DashboardData;
-        if (active) {
-          setData(payload);
-          setStatus("live");
-        }
-      } catch {
-        if (active) {
-          setData(mockDashboardData);
-          setStatus("fallback");
-        }
-      }
-    };
-
-    loadData();
-    return () => {
-      active = false;
-    };
+    const controller = new AbortController();
+    fetchData(controller.signal);
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const visibleRegions = useMemo(() => {
@@ -85,6 +84,22 @@ export function RealRailsDashboard() {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedRegion, setSelectedRegion] = useState<RegionData | null>(null);
   const [showInfoModal, setShowInfoModal] = useState(false);
+
+  if (status === "error") {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#021827] text-slate-100">
+        <div className="rounded-2xl border border-red-800/40 bg-[#0B1117] px-6 py-5 text-sm text-red-300 text-center max-w-md">
+          <AlertTriangle className="mx-auto h-8 w-8 text-red-400 mb-3" />
+          <p className="font-semibold text-white mb-1">Backend Unreachable</p>
+          <p className="text-slate-400 text-xs">{errorMsg ?? "Could not connect to the vaccination data API."}</p>
+          <p className="text-slate-500 text-xs mt-2">Make sure the FastAPI backend is running at <code className="text-amber-300">{API_URL}</code></p>
+        </div>
+        <button onClick={() => fetchData()} className="flex items-center gap-2 rounded-full border border-slate-700 bg-transparent px-5 py-2.5 text-sm font-semibold text-amber-200 hover:bg-amber-500/10 transition">
+          <RefreshCw className="h-4 w-4" /> Retry
+        </button>
+      </div>
+    );
+  }
 
   if (!data) {
     return (
@@ -140,7 +155,7 @@ export function RealRailsDashboard() {
           <h1 className="text-sm font-semibold text-white">Vaccination & Immunisation Coverage Dashboard</h1>
         </div>
           <div className="flex items-center gap-3">
-            <div className="rounded-full border border-amber-500/30 bg-amber-500/8 px-3 py-1 text-sm text-amber-300">{status === "live" ? "Live API" : "Mock"}</div>
+            <div className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-sm text-emerald-300">● Live API</div>
             <div className="text-xs text-slate-400 px-2">Telemetry</div>
             <button aria-label="toggle panel" onClick={() => setIsOpen((s) => !s)} className="p-2 rounded-md hover:bg-slate-800/40">
               <X className="h-5 w-5 text-slate-200" />

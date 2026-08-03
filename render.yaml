@@ -1,0 +1,30 @@
+# Render Blueprint — deploy both services from one repo
+# Docs: https://docs.render.com/blueprint-spec
+
+services:
+  # ── FastAPI backend ──
+  - type: web
+    name: vaccination-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: CORS_ORIGINS
+        value: https://vaccination-dashboard-XXXX.onrender.com
+        # ↑ Replace XXXX with your actual frontend service URL after first deploy
+
+  # ── Next.js frontend ──
+  - type: web
+    name: vaccination-dashboard
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    envVars:
+      - key: NEXT_PUBLIC_API_URL
+        value: https://vaccination-api-XXXX.onrender.com
+        # ↑ Replace XXXX with your actual backend service URL after first deploy
+      - key: NEXT_PUBLIC_MAPBOX_API_KEY
+        fromGroup: env-group  # or set directly
